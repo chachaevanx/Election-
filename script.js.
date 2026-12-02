@@ -1,0 +1,191 @@
+
+const API_URL = ""; // Set this to your backend URL after deployment.
+
+const candidates = [
+  { id: 1, name: "Maina John Kamau" },
+  { id: 2, name: "Vincent Kimeu" },
+  { id: 3, name: "Brian Odhiambo" }
+];
+
+let registeredAdmissionNumber = "";
+let selectedCandidate = null;
+
+const registrationForm = document.getElementById("registrationForm");
+const registrationMessage = document.getElementById("registrationMessage");
+const votingMessage = document.getElementById("votingMessage");
+const candidatesList = document.getElementById("candidatesList");
+const voteButton = document.getElementById("voteButton");
+const electionStatus = document.getElementById("electionStatus");
+const resultsMessage = document.getElementById("resultsMessage");
+const resultsList = document.getElementById("resultsList");
+
+async function apiRequest(endpoint, options = {}) {
+  const response = await fetch(`${API_URL}/api${endpoint}`, {
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...(options.headers || {})
+    }
+  });
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(data.message || "Something went wrong.");
+  }
+
+  return data;
+}
+
+// Display the three candidates.
+function displayCandidates() {
+  candidatesList.innerHTML = "";
+
+  candidates.forEach(candidate => {
+    const item = document.createElement("div");
+    item.className = "candidate";
+
+    const radio = document.createElement("input");
+    radio.type = "radio";
+    radio.name = "candidate";
+    radio.value = candidate.id;
+    radio.id = `candidate-${candidate.id}`;
+
+    radio.addEventListener("change", () => {
+      selectedCandidate = candidate.id;
+    });
+
+    const label = document.createElement("label");
+    label.htmlFor = radio.id;
+    label.textContent = candidate.name;
+
+    item.appendChild(radio);
+    item.appendChild(label);
+    candidatesList.appendChild(item);
+  });
+}
+
+// Register a student.
+registrationForm.addEventListener("submit", async event => {
+  event.preventDefault();
+
+  const fullName = document.getElementById("fullName").value.trim();
+  const admissionNumber = document.getElementById("admissionNumber").value.trim();
+
+  if (!fullName || !admissionNumber) {
+    registrationMessage.textContent = "Please complete all fields.";
+    return;
+  }
+
+  try {
+    registrationMessage.textContent = "Registering...";
+
+    const result = await apiRequest("/register", {
+      method: "POST",
+      body: JSON.stringify({ fullName, admissionNumber })
+    });
+
+    registeredAdmissionNumber = admissionNumber;
+    registrationMessage.textContent =
+      result.message || "Registration successful.";
+
+    registrationForm.reset();
+  } catch (error) {
+    registrationMessage.textContent = error.message;
+  }
+});
+
+// Submit a vote.
+voteButton.addEventListener("click", async () => {
+  if (!registeredAdmissionNumber) {
+    votingMessage.textContent = "Please register before voting.";
+    return;
+  }
+
+  if (!selectedCandidate) {
+    votingMessage.textContent = "Please select a candidate.";
+    return;
+  }
+
+  try {
+    voteButton.disabled = true;
+    votingMessage.textContent = "Submitting your vote...";
+
+    const result = await apiRequest("/vote", {
+      method: "POST",
+      body: JSON.stringify({
+        admissionNumber: registeredAdmissionNumber,
+        candidateId: selectedCandidate
+      })
+    });
+
+    votingMessage.textContent =
+      result.message || "Your vote has been submitted.";
+
+    selectedCandidate = null;
+    registeredAdmissionNumber = "";
+    document.querySelectorAll('input[name="candidate"]').forEach(input => {
+      input.checked = false;
+    });
+
+  } catch (error) {
+    votingMessage.textContent = error.message;
+  } finally {
+    voteButton.disabled = false;
+  }
+});
+
+// Load election status.
+async function loadElectionStatus() {
+  try {
+    const data = await apiRequest("/status");
+
+    electionStatus.textContent = data.isOpen
+      ? "Voting is OPEN"
+      : "Voting is CLOSED";
+
+    electionStatus.style.background = data.isOpen ? "#d4edda" : "#f8d7da";
+    electionStatus.style.color = data.isOpen ? "#155724" : "#721c24";
+  } catch (error) {
+    electionStatus.textContent = "Unable to load election status.";
+  }
+}
+
+// Load results only when the administrator publishes them.
+async function loadResults() {
+  try {
+    const data = await apiRequest("/results");
+
+    resultsList.innerHTML = "";
+
+    if (!data.published) {
+      resultsMessage.textContent =
+        "Results will appear when officially published.";
+      return;
+    }
+
+    resultsMessage.textContent =
+      `Total votes: ${data.totalVotes} / 56`;
+
+    data.results.forEach(result => {
+      const item = document.createElement("div");
+      item.className = "result-item";
+
+      const name = document.createElement("strong");
+      name.textContent = result.name;
+
+      const votes = document.createElement("p");
+      votes.textContent = `${result.votes} votes`;
+
+      item.appendChild(name);
+      item.appendChild(votes);
+      resultsList.appendChild(item);
+    });
+  } catch (error) {
+    resultsMessage.textContent = "Results are currently unavailable.";
+  }
+}
+
+displayCandidates();
+loadElectionStatus();
+loadResults();
