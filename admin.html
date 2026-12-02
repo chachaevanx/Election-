@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Election Admin Dashboard</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .admin-header {
+      background: #073b2a;
+      color: white;
+      padding: 25px 15px;
+      text-align: center;
+    }
+
+    .admin-button {
+      margin: 7px 0;
+    }
+
+    .danger {
+      background: #b52b38;
+    }
+
+    .danger:hover {
+      background: #8d1e29;
+    }
+
+    .admin-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      margin-top: 15px;
+    }
+
+    .admin-table th,
+    .admin-table td {
+      border: 1px solid #ddd;
+      padding: 9px;
+      text-align: left;
+    }
+
+    .admin-table th {
+      background: #e7f0eb;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    .admin-message {
+      margin-top: 12px;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+
+<header class="admin-header">
+  <h1>ADMIN DASHBOARD</h1>
+  <p>Egerton University Class Representative Election</p>
+  <p>Third Year Electrical and Electronic Engineering</p>
+</header>
+
+<main class="container">
+
+  <section class="card">
+    <h2>Administrator Login</h2>
+
+    <label for="adminPassword">Administrator Password</label>
+    <input
+      type="password"
+      id="adminPassword"
+      placeholder="Enter administrator password"
+    >
+
+    <button onclick="loginAdmin()">Login</button>
+    <p id="loginMessage" class="admin-message"></p>
+  </section>
+
+  <section class="card">
+    <h2>Election Controls</h2>
+
+    <button class="admin-button" onclick="adminAction('open')">
+      Open Voting
+    </button>
+
+    <button class="admin-button danger" onclick="adminAction('close')">
+      Close Voting
+    </button>
+
+    <button class="admin-button" onclick="adminAction('publish')">
+      Publish Results
+    </button>
+
+    <button class="admin-button danger" onclick="adminAction('hide-results')">
+      Hide Results
+    </button>
+
+    <p id="controlMessage" class="admin-message"></p>
+  </section>
+
+  <section class="card">
+    <h2>Voter Statistics</h2>
+    <p id="voterCount">Registered students: Loading...</p>
+    <p id="votedCount">Students who have voted: Loading...</p>
+
+    <button onclick="loadVoters()">Refresh Voter List</button>
+
+    <button onclick="downloadCSV()">
+      Download Voter List (CSV)
+    </button>
+
+    <div class="table-wrap">
+      <table class="admin-table">
+        <thead>
+          <tr>
+            <th>Full Name</th>
+            <th>Admission Number</th>
+            <th>Registered</th>
+            <th>Voted?</th>
+          </tr>
+        </thead>
+        <tbody id="voterTable">
+          <tr>
+            <td colspan="4">Login to view registered students.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p id="voterMessage" class="admin-message"></p>
+  </section>
+
+</main>
+
+<footer>
+  <p>Egerton University Election Administration</p>
+</footer>
+
+<script>
+  let adminPassword = "";
+
+  async function adminRequest(endpoint, method = "GET") {
+    const response = await fetch("/api/admin/" + endpoint, {
+      method: method,
+      headers: {
+        "x-admin-password": adminPassword,
+        "Content-Type": "application/json"
+      }
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.message || "Request failed.");
+    }
+
+    return data;
+  }
+
+  function loginAdmin() {
+    adminPassword = document.getElementById("adminPassword").value;
+
+    if (!adminPassword) {
+      document.getElementById("loginMessage").textContent =
+        "Please enter your password.";
+      return;
+    }
+
+    loadVoters();
+  }
+
+  async function adminAction(action) {
+    if (!adminPassword) {
+      alert("Please login first.");
+      return;
+    }
+
+    if (!confirm("Are you sure you want to perform this action?")) {
+      return;
+    }
+
+    try {
+      const result = await adminRequest(action, "POST");
+
+      document.getElementById("controlMessage").textContent =
+        result.message;
+
+      loadVoters();
+    } catch (error) {
+      document.getElementById("controlMessage").textContent =
+        error.message;
+    }
+  }
+
+  async function loadVoters() {
+    try {
+      const data = await adminRequest("voters");
+
+      document.getElementById("loginMessage").textContent =
+        "Administrator login successful.";
+
+      document.getElementById("voterCount").textContent =
+        "Registered students: " + data.registered + " / " + data.maximum;
+
+      const voted = data.voters.filter(voter => voter.has_voted).length;
+
+      document.getElementById("votedCount").textContent =
+        "Students who have voted: " + voted;
+
+      const table = document.getElementById("voterTable");
+      table.innerHTML = "";
+
+      data.voters.forEach(voter => {
+        const row = document.createElement("tr");
+
+        const values = [
+          voter.full_name,
+          voter.admission_number,
+          new Date(voter.registered_at).toLocaleString(),
+          voter.has_voted ? "Yes" : "No"
+        ];
+
+        values.forEach(value => {
+          const cell = document.createElement("td");
+          cell.textContent = value;
+          row.appendChild(cell);
+        });
+
+        table.appendChild(row);
+      });
+
+      if (data.voters.length === 0) {
+        table.innerHTML =
+          '<tr><td colspan="4">No students registered yet.</td></tr>';
+      }
+
+      document.getElementById("voterMessage").textContent =
+        "Voter list updated successfully.";
+
+    } catch (error) {
+      document.getElementById("loginMessage").textContent =
+        error.message;
+    }
+  }
+
+  async function downloadCSV() {
+    if (!adminPassword) {
+      alert("Please login first.");
+      return;
+    }
+
+    try {
+      const response = await fetch("/api/admin/voters.csv", {
+        headers: {
+          "x-admin-password": adminPassword
+        }
+      });
+
+      if (!response.ok) {
+        throw new Error("Unable to download voter list.");
+      }
+
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+
+      link.href = url;
+      link.download = "class-election-voters.csv";
+      link.click();
+
+      URL.revokeObjectURL(url);
+
+    } catch (error) {
+      document.getElementById("voterMessage").textContent =
+        error.message;
+    }
+  }
+</script>
+
+</body>
+</html>
