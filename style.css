@@ -1,0 +1,195 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: Arial, sans-serif;
+  background: #f2f5f9;
+  color: #263238;
+  line-height: 1.6;
+}
+
+.container {
+  width: 92%;
+  max-width: 850px;
+  margin: auto;
+}
+
+.header {
+  background: #073b2a;
+  color: white;
+  text-align: center;
+  padding: 30px 15px;
+}
+
+.header h1 {
+  font-size: 25px;
+  margin-bottom: 8px;
+}
+
+.header p {
+  font-size: 15px;
+  margin-bottom: 8px;
+}
+
+.header span {
+  color: #f5d76e;
+  font-size: 14px;
+  font-weight: bold;
+}
+
+.welcome {
+  text-align: center;
+  padding: 30px 10px 20px;
+}
+
+.welcome h2 {
+  color: #073b2a;
+  margin-bottom: 10px;
+}
+
+.welcome p {
+  color: #59666f;
+  font-size: 14px;
+}
+
+.status {
+  display: inline-block;
+  margin-top: 15px;
+  padding: 8px 15px;
+  border-radius: 20px;
+  background: #fff3cd;
+  color: #795900;
+  font-size: 13px;
+  font-weight: bold;
+}
+
+.card {
+  background: white;
+  padding: 22px;
+  margin: 20px 0;
+  border-radius: 10px;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.06);
+}
+
+.card h2 {
+  color: #073b2a;
+  margin-bottom: 15px;
+  font-size: 20px;
+}
+
+label {
+  display: block;
+  margin: 14px 0 6px;
+  font-weight: bold;
+  font-size: 14px;
+}
+
+input {
+  width: 100%;
+  padding: 13px;
+  border: 1px solid #ccd5d0;
+  border-radius: 6px;
+  font-size: 15px;
+  outline: none;
+}
+
+input:focus {
+  border-color: #08784f;
+}
+
+button {
+  width: 100%;
+  background: #08784f;
+  color: white;
+  border: none;
+  padding: 14px;
+  margin-top: 18px;
+  border-radius: 6px;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #055b3b;
+}
+
+button:disabled {
+  background: #9aa9a1;
+  cursor: not-allowed;
+}
+
+.message {
+  margin-top: 12px;
+  font-size: 14px;
+  font-weight: bold;
+}
+
+.candidate {
+  border: 1px solid #dce4df;
+  border-radius: 8px;
+  padding: 15px;
+  margin: 12px 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.candidate input {
+  width: 20px;
+  height: 20px;
+  accent-color: #08784f;
+}
+
+.candidate label {
+  margin: 0;
+  flex: 1;
+  cursor: pointer;
+}
+
+.results-section {
+  text-align: center;
+}
+
+.result-item {
+  background: #edf5f0;
+  padding: 12px;
+  margin: 10px 0;
+  border-radius: 6px;
+  text-align: left;
+}
+
+.information ul {
+  padding-left: 22px;
+}
+
+.information li {
+  margin: 8px 0;
+}
+
+footer {
+  background: #073b2a;
+  color: white;
+  text-align: center;
+  padding: 20px 10px;
+  margin-top: 35px;
+  font-size: 13px;
+}
+
+@media (max-width: 480px) {
+  .header h1 {
+    font-size: 21px;
+  }
+
+  .card {
+    padding: 17px;
+  }
+
+  .welcome h2 {
+    font-size: 20px;
+  }
+    }
+  
