@@ -1,5 +1,4 @@
-
-const API_URL = ""; // Set this to your backend URL after deployment.
+const API_URL = "https://egerton-class-election.onrender.com";
 
 const candidates = [
   { id: 1, name: "Maina John Kamau" },
@@ -7,7 +6,9 @@ const candidates = [
   { id: 3, name: "Brian Odhiambo" }
 ];
 
-let registeredAdmissionNumber = "";
+let registeredAdmissionNumber =
+  sessionStorage.getItem("registeredAdmissionNumber") || "";
+
 let selectedCandidate = null;
 
 const registrationForm = document.getElementById("registrationForm");
@@ -37,7 +38,7 @@ async function apiRequest(endpoint, options = {}) {
   return data;
 }
 
-// Display the three candidates.
+// Display candidates.
 function displayCandidates() {
   candidatesList.innerHTML = "";
 
@@ -65,12 +66,13 @@ function displayCandidates() {
   });
 }
 
-// Register a student.
+// Student registration.
 registrationForm.addEventListener("submit", async event => {
   event.preventDefault();
 
   const fullName = document.getElementById("fullName").value.trim();
-  const admissionNumber = document.getElementById("admissionNumber").value.trim();
+  const admissionNumber = document
+    .getElementById("admissionNumber").value.trim().toUpperCase();
 
   if (!fullName || !admissionNumber) {
     registrationMessage.textContent = "Please complete all fields.";
@@ -86,24 +88,34 @@ registrationForm.addEventListener("submit", async event => {
     });
 
     registeredAdmissionNumber = admissionNumber;
-    registrationMessage.textContent =
-      result.message || "Registration successful.";
 
+    sessionStorage.setItem(
+      "registeredAdmissionNumber",
+      admissionNumber
+    );
+
+    registrationMessage.textContent = result.message;
     registrationForm.reset();
+
+    votingMessage.textContent =
+      "Registration successful. Select your candidate when voting is open.";
+
   } catch (error) {
     registrationMessage.textContent = error.message;
   }
 });
 
-// Submit a vote.
+// Submit vote.
 voteButton.addEventListener("click", async () => {
   if (!registeredAdmissionNumber) {
-    votingMessage.textContent = "Please register before voting.";
+    votingMessage.textContent =
+      "Please register before voting.";
     return;
   }
 
   if (!selectedCandidate) {
-    votingMessage.textContent = "Please select a candidate.";
+    votingMessage.textContent =
+      "Please select a candidate.";
     return;
   }
 
@@ -119,11 +131,12 @@ voteButton.addEventListener("click", async () => {
       })
     });
 
-    votingMessage.textContent =
-      result.message || "Your vote has been submitted.";
+    votingMessage.textContent = result.message;
 
-    selectedCandidate = null;
+    sessionStorage.removeItem("registeredAdmissionNumber");
     registeredAdmissionNumber = "";
+    selectedCandidate = null;
+
     document.querySelectorAll('input[name="candidate"]').forEach(input => {
       input.checked = false;
     });
@@ -135,7 +148,7 @@ voteButton.addEventListener("click", async () => {
   }
 });
 
-// Load election status.
+// Election status.
 async function loadElectionStatus() {
   try {
     const data = await apiRequest("/status");
@@ -144,14 +157,20 @@ async function loadElectionStatus() {
       ? "Voting is OPEN"
       : "Voting is CLOSED";
 
-    electionStatus.style.background = data.isOpen ? "#d4edda" : "#f8d7da";
-    electionStatus.style.color = data.isOpen ? "#155724" : "#721c24";
+    electionStatus.style.background =
+      data.isOpen ? "#d4edda" : "#f8d7da";
+
+    electionStatus.style.color =
+      data.isOpen ? "#155724" : "#721c24";
+
+    voteButton.disabled = !data.isOpen;
+
   } catch (error) {
     electionStatus.textContent = "Unable to load election status.";
   }
 }
 
-// Load results only when the administrator publishes them.
+// Election results.
 async function loadResults() {
   try {
     const data = await apiRequest("/results");
@@ -165,7 +184,7 @@ async function loadResults() {
     }
 
     resultsMessage.textContent =
-      `Total votes: ${data.totalVotes} / 56`;
+      `Total votes: ${data.totalVotes}`;
 
     data.results.forEach(result => {
       const item = document.createElement("div");
@@ -181,11 +200,16 @@ async function loadResults() {
       item.appendChild(votes);
       resultsList.appendChild(item);
     });
+
   } catch (error) {
     resultsMessage.textContent = "Results are currently unavailable.";
   }
 }
 
+// Initial loading and automatic refresh.
 displayCandidates();
 loadElectionStatus();
 loadResults();
+
+setInterval(loadElectionStatus, 10000);
+setInterval(loadResults, 15000);
